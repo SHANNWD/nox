@@ -196,6 +196,8 @@ def main() -> None:
             else:
                 config[name]["change_dir"] = rel_to_cwd
 
-    output = _TEMPLATE.render(config=config, session_names=session_names(config))
+    output = _TEMPLATE.render(
+        config=config, session_names=session_names(config), python_literal=repr
+    )
 
     write_output_to_file(output, args.output)

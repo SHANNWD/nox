@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import ast
 import os
 import shutil
 import sys
@@ -353,6 +354,29 @@ def test_env_with_equals_sign_in_value(makeconfig: Callable[[str], str]) -> None
     """
         ).lstrip()
     )
+
+
+def test_env_preserves_quotes_and_backslashes(makeconfig: Callable[[str], str]) -> None:
+    result = makeconfig(
+        textwrap.dedent(
+            rf"""
+            [tox]
+            envlist = lint
+
+            [testenv:lint]
+            basepython = python{PYTHON_VERSION}
+            setenv =
+                LABEL=it's "quoted"
+                CONFIG_PATH=C:\new\tools
+            """
+        )
+    )
+
+    env = {}
+    for node in ast.walk(ast.parse(result)):
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Subscript):
+            env[ast.literal_eval(node.targets[0].slice)] = ast.literal_eval(node.value)
+    assert env == {"LABEL": 'it\'s "quoted"', "CONFIG_PATH": r"C:\new\tools"}
 
 
 def test_chdir(makeconfig: Callable[[str], str]) -> None:
